@@ -1,0 +1,581 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Users, 
+  Send, 
+  CheckCircle, 
+  Lock, 
+  Unlock, 
+  Download, 
+  Filter, 
+  Search, 
+  ChevronLeft,
+  Mail,
+  Phone,
+  Briefcase,
+  GraduationCap,
+  Instagram,
+  Trash2
+} from 'lucide-react';
+
+export default function App() {
+  // Estado Global
+  const [leads, setLeads] = useState([]);
+  const [currentView, setCurrentView] = useState('form'); // 'form', 'admin_login', 'dashboard'
+  
+  // Efeito para carregar leads do localStorage
+  useEffect(() => {
+    const savedLeads = localStorage.getItem('makerPrimeLeads');
+    if (savedLeads) {
+      setLeads(JSON.parse(savedLeads));
+    }
+  }, []);
+
+  // Salvar no localStorage sempre que houver um novo lead
+  useEffect(() => {
+    localStorage.setItem('makerPrimeLeads', JSON.stringify(leads));
+  }, [leads]);
+
+  // Função para adicionar lead
+  const addLead = (newLead) => {
+    setLeads([...leads, { ...newLead, id: Date.now(), date: new Date().toLocaleString('pt-BR') }]);
+  };
+
+  // Função para excluir lead
+  const deleteLead = (idToDelete) => {
+    setLeads(leads.filter(lead => lead.id !== idToDelete));
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-50 font-sans text-zinc-800 selection:bg-[#ffdf2b] selection:text-[#4c0779]">
+      {/* Header Fixo */}
+      <header className="bg-[#4c0779] shadow-md sticky top-0 z-10">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-[#ffdf2b] rounded-md flex items-center justify-center text-[#4c0779] font-bold text-xl shadow-inner">
+              M
+            </div>
+            <span className="text-xl font-bold text-white tracking-tight">Maker Prime</span>
+          </div>
+          
+          {currentView === 'form' ? (
+            <button 
+              onClick={() => setCurrentView('admin_login')}
+              className="text-white/70 hover:text-[#ffdf2b] transition-colors"
+              title="Acesso da Equipe"
+            >
+              <Lock size={20} />
+            </button>
+          ) : (
+            <button 
+              onClick={() => setCurrentView('form')}
+              className="text-[#ffdf2b] font-medium text-sm flex items-center space-x-1 hover:text-[#ff914d]"
+            >
+              <ChevronLeft size={16} />
+              <span>Voltar ao Formulário</span>
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* Renderização Condicional das Telas */}
+      <main className="max-w-5xl mx-auto p-4 py-8">
+        {currentView === 'form' && <LeadForm onAddLead={addLead} />}
+        {currentView === 'admin_login' && <AdminLogin onLogin={() => setCurrentView('dashboard')} />}
+        {currentView === 'dashboard' && <AdminDashboard leads={leads} onDeleteLead={deleteLead} />}
+      </main>
+    </div>
+  );
+}
+
+/* =========================================================================
+   COMPONENTE: Formulário de Captura (Visão do Visitante)
+   ========================================================================= */
+function LeadForm({ onAddLead }) {
+  const initialForm = {
+    nome: '', email: '', telefone: '', escola: '', cargo: '', interesse: '', segueInstagram: false
+  };
+  const [formData, setFormData] = useState(initialForm);
+  const [isSubmitted, setIsSubmitted] = useState(false);
+
+  const interessesOptions = [
+    "Implementação completa da BNCC Computação",
+    "Formação de Professores",
+    "Assessoria",
+    "Parceria",
+    "Apenas visitante"
+  ];
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    onAddLead(formData);
+    setIsSubmitted(true);
+    setTimeout(() => {
+      setIsSubmitted(false);
+      setFormData(initialForm);
+    }, 3000);
+  };
+
+  const handleChange = (e) => {
+    const { name, value, type, checked } = e.target;
+    setFormData(prev => ({ 
+      ...prev, 
+      [name]: type === 'checkbox' ? checked : value 
+    }));
+  };
+
+  if (isSubmitted) {
+    return (
+      <div className="max-w-md mx-auto mt-12 bg-white p-8 rounded-2xl shadow-sm border border-zinc-200 text-center animate-in fade-in zoom-in duration-300">
+        <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+          <CheckCircle size={32} />
+        </div>
+        <h2 className="text-2xl font-bold text-zinc-800 mb-2">Obrigado!</h2>
+        <p className="text-zinc-600">Seus dados foram registrados com sucesso. Em breve entraremos em contato.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-xl border border-zinc-100 overflow-hidden">
+      <div className="bg-[#4c0779] p-6 text-center text-white border-b-4 border-[#ffdf2b]">
+        <h1 className="text-2xl font-bold mb-2">Bem-vindo à Maker Prime</h1>
+        <p className="text-white/80 text-sm">Inovação e tecnologia para a sua rede de ensino. Deixe seus dados para conversarmos!</p>
+      </div>
+      
+      <form onSubmit={handleSubmit} className="p-6 space-y-5">
+        
+        {/* Nome */}
+        <div>
+          <label className="block text-sm font-medium text-zinc-700 mb-1">Nome Completo *</label>
+          <input 
+            required type="text" name="nome" value={formData.nome} onChange={handleChange}
+            placeholder="Ex: João da Silva"
+            className="w-full px-4 py-3 rounded-lg bg-zinc-50 border border-zinc-200 focus:bg-white focus:ring-2 focus:ring-[#4c0779] focus:border-[#4c0779] outline-none transition-all"
+          />
+        </div>
+
+        {/* Contato (Grid) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">E-mail *</label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-3.5 text-zinc-400" size={18} />
+              <input 
+                required type="email" name="email" value={formData.email} onChange={handleChange}
+                placeholder="seu@email.com"
+                className="w-full pl-10 pr-4 py-3 rounded-lg bg-zinc-50 border border-zinc-200 focus:bg-white focus:ring-2 focus:ring-[#4c0779] focus:border-[#4c0779] outline-none transition-all"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Telefone / WhatsApp *</label>
+            <div className="relative">
+              <Phone className="absolute left-3 top-3.5 text-zinc-400" size={18} />
+              <input 
+                required type="tel" name="telefone" value={formData.telefone} onChange={handleChange}
+                placeholder="(81) 90000-0000"
+                className="w-full pl-10 pr-4 py-3 rounded-lg bg-zinc-50 border border-zinc-200 focus:bg-white focus:ring-2 focus:ring-[#4c0779] focus:border-[#4c0779] outline-none transition-all"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Instituição (Grid) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Escola / Rede de Ensino</label>
+            <div className="relative">
+              <GraduationCap className="absolute left-3 top-3.5 text-zinc-400" size={18} />
+              <input 
+                type="text" name="escola" value={formData.escola} onChange={handleChange}
+                placeholder="Nome da Instituição"
+                className="w-full pl-10 pr-4 py-3 rounded-lg bg-zinc-50 border border-zinc-200 focus:bg-white focus:ring-2 focus:ring-[#4c0779] focus:border-[#4c0779] outline-none transition-all"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Seu Cargo *</label>
+            <div className="relative">
+              <Briefcase className="absolute left-3 top-3.5 text-zinc-400" size={18} />
+              <input 
+                required type="text" name="cargo" value={formData.cargo} onChange={handleChange}
+                placeholder="Ex: Diretor, Professor..."
+                className="w-full pl-10 pr-4 py-3 rounded-lg bg-zinc-50 border border-zinc-200 focus:bg-white focus:ring-2 focus:ring-[#4c0779] focus:border-[#4c0779] outline-none transition-all"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Área de Interesse */}
+        <div className="pt-2">
+          <label className="block text-sm font-medium text-zinc-700 mb-3">Qual a sua área de interesse principal? *</label>
+          <div className="space-y-2">
+            {interessesOptions.map((opcao) => (
+              <label 
+                key={opcao} 
+                className={`flex items-center p-3 border rounded-lg cursor-pointer transition-all ${
+                  formData.interesse === opcao 
+                    ? 'bg-[#f4eefa] border-[#4c0779] ring-1 ring-[#4c0779]' 
+                    : 'bg-white border-zinc-200 hover:bg-zinc-50'
+                }`}
+              >
+                <input 
+                  type="radio" 
+                  name="interesse" 
+                  value={opcao} 
+                  checked={formData.interesse === opcao}
+                  onChange={handleChange}
+                  required
+                  className="w-4 h-4 text-[#4c0779] border-zinc-300 focus:ring-[#4c0779]"
+                />
+                <span className={`ml-3 text-sm ${formData.interesse === opcao ? 'font-medium text-[#4c0779]' : 'text-zinc-700'}`}>
+                  {opcao}
+                </span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Marcação Obrigatória Instagram */}
+        <div className="pt-4 border-t border-zinc-100">
+          <div className="flex items-start space-x-3 bg-zinc-50 p-4 rounded-xl border border-zinc-200">
+            <div className="flex items-center h-5 mt-0.5">
+              <input
+                id="segueInstagram"
+                name="segueInstagram"
+                type="checkbox"
+                required
+                checked={formData.segueInstagram}
+                onChange={handleChange}
+                className="w-5 h-5 text-[#4c0779] bg-white border-zinc-300 rounded focus:ring-[#4c0779] focus:ring-offset-1 cursor-pointer"
+              />
+            </div>
+            <div className="flex flex-col">
+              <label htmlFor="segueInstagram" className="text-sm font-bold text-zinc-800 cursor-pointer">
+                Sigo a Maker Prime no Instagram *
+              </label>
+              <p className="text-xs text-zinc-500 mt-1">
+                Acompanhe as novidades e siga nossa página: <br/>
+                <a 
+                  href="https://www.instagram.com/maker_prime/" 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  className="inline-flex items-center space-x-1 text-[#ff914d] hover:text-[#4c0779] font-semibold mt-1 transition-colors"
+                >
+                  <Instagram size={14} />
+                  <span>@maker_prime</span>
+                </a>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <button 
+          type="submit" 
+          className="w-full flex items-center justify-center space-x-2 bg-[#ffdf2b] hover:bg-[#ff914d] text-[#4c0779] hover:text-white p-4 rounded-xl font-bold transition-colors mt-6 shadow-md"
+        >
+          <span>Registrar Visita</span>
+          <Send size={18} />
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* =========================================================================
+   COMPONENTE: Login Administrativo
+   ========================================================================= */
+function AdminLogin({ onLogin }) {
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [error, setError] = useState(false);
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (email === 'adeilsa@maker-prime.com' && senha === 'Is@28') {
+      onLogin();
+    } else {
+      setError(true);
+      setSenha('');
+    }
+  };
+
+  return (
+    <div className="max-w-sm mx-auto mt-20 bg-white p-8 rounded-2xl shadow-sm border border-zinc-200 text-center">
+      <div className="w-16 h-16 bg-zinc-100 text-zinc-600 rounded-full flex items-center justify-center mx-auto mb-4">
+        <Unlock size={32} />
+      </div>
+      <h2 className="text-xl font-bold text-zinc-800 mb-6">Acesso da Equipe</h2>
+      
+      <form onSubmit={handleLogin} className="space-y-4">
+        <input 
+          type="email" 
+          value={email}
+          onChange={(e) => { setEmail(e.target.value); setError(false); }}
+          placeholder="E-mail corporativo"
+          required
+          className={`w-full px-4 py-3 rounded-lg bg-zinc-50 border ${error ? 'border-red-500' : 'border-zinc-200 focus:ring-[#4c0779]'} focus:bg-white focus:ring-2 focus:border-transparent outline-none transition-all`}
+          autoFocus
+        />
+        <input 
+          type="password" 
+          value={senha}
+          onChange={(e) => { setSenha(e.target.value); setError(false); }}
+          placeholder="Senha"
+          required
+          className={`w-full px-4 py-3 rounded-lg bg-zinc-50 border ${error ? 'border-red-500' : 'border-zinc-200 focus:ring-[#4c0779]'} focus:bg-white focus:ring-2 focus:border-transparent outline-none transition-all`}
+        />
+        {error && <p className="text-red-500 text-sm">Credenciais incorretas. Tente novamente.</p>}
+        <button type="submit" className="w-full bg-[#4c0779] hover:opacity-90 text-[#ffdf2b] p-3 rounded-lg font-bold transition-colors mt-2">
+          Acessar Dashboard
+        </button>
+      </form>
+    </div>
+  );
+}
+
+/* =========================================================================
+   COMPONENTE: Dashboard Administrativo
+   ========================================================================= */
+function AdminDashboard({ leads, onDeleteLead }) {
+  const [filterQualificacao, setFilterQualificacao] = useState('Todos');
+  const [filterInteresse, setFilterInteresse] = useState('Todos');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [leadToDelete, setLeadToDelete] = useState(null); // Estado para o modal de exclusão
+
+  // Lógica de Filtro
+  const filteredLeads = leads.filter(lead => {
+    // 1. Filtro por Busca de Texto
+    const matchesSearch = 
+      lead.nome.toLowerCase().includes(searchTerm.toLowerCase()) || 
+      lead.escola.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      lead.cargo.toLowerCase().includes(searchTerm.toLowerCase());
+
+    // 2. Filtro por Qualificação
+    let matchesQualificacao = true;
+    const isVisitante = lead.interesse === "Apenas visitante";
+    
+    if (filterQualificacao === 'Qualificados (Oportunidades)') {
+      matchesQualificacao = !isVisitante;
+    } else if (filterQualificacao === 'Apenas Visitantes') {
+      matchesQualificacao = isVisitante;
+    }
+
+    // 3. Filtro por Interesse Específico
+    let matchesInteresse = true;
+    if (filterInteresse !== 'Todos') {
+      matchesInteresse = lead.interesse === filterInteresse;
+    }
+
+    return matchesSearch && matchesQualificacao && matchesInteresse;
+  });
+
+  // Exportar para CSV
+  const exportToCSV = () => {
+    if (leads.length === 0) return;
+
+    const headers = ['Data', 'Nome', 'Email', 'Telefone', 'Escola', 'Cargo', 'Interesse', 'Qualificacao', 'Segue Instagram'];
+    const rows = filteredLeads.map(lead => [
+      lead.date,
+      `"${lead.nome}"`,
+      lead.email,
+      lead.telefone,
+      `"${lead.escola}"`,
+      `"${lead.cargo}"`,
+      `"${lead.interesse}"`,
+      lead.interesse === 'Apenas visitante' ? 'Frio' : 'Quente',
+      lead.segueInstagram ? 'Sim' : 'Não'
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8,\uFEFF" + 
+      [headers.join(';'), ...rows.map(e => e.join(';'))].join('\n');
+    
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `leads_maker_prime_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Estatísticas Rápidas
+  const totalLeads = leads.length;
+  const qualificados = leads.filter(l => l.interesse !== "Apenas visitante").length;
+
+  return (
+    <div className="space-y-6">
+      
+      {/* Modal de Confirmação de Exclusão */}
+      {leadToDelete && (
+        <div className="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="text-lg font-bold text-zinc-800 mb-2">Excluir Contato?</h3>
+            <p className="text-zinc-600 mb-6 text-sm">Esta ação não pode ser desfeita. Deseja realmente excluir este lead da sua base?</p>
+            <div className="flex justify-end space-x-3">
+              <button 
+                onClick={() => setLeadToDelete(null)} 
+                className="px-4 py-2 text-zinc-600 hover:bg-zinc-100 rounded-lg transition-colors font-medium text-sm"
+              >
+                Cancelar
+              </button>
+              <button 
+                onClick={() => { onDeleteLead(leadToDelete); setLeadToDelete(null); }} 
+                className="px-4 py-2 bg-red-500 text-white hover:bg-red-600 rounded-lg transition-colors font-medium text-sm"
+              >
+                Sim, Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cards de Resumo */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 flex items-center space-x-4">
+          <div className="bg-zinc-100 text-zinc-800 p-3 rounded-xl border border-zinc-200">
+            <Users size={24} />
+          </div>
+          <div>
+            <p className="text-sm text-zinc-500 font-medium">Total de Leads</p>
+            <p className="text-2xl font-bold text-zinc-800">{totalLeads}</p>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-zinc-200 flex items-center space-x-4">
+          <div className="bg-[#fffcf0] text-[#ff914d] p-3 rounded-xl border border-[#ffdf2b]">
+            <CheckCircle size={24} />
+          </div>
+          <div>
+            <p className="text-sm text-zinc-500 font-medium">Leads Qualificados</p>
+            <p className="text-2xl font-bold text-zinc-800">{qualificados}</p>
+          </div>
+        </div>
+        <div className="bg-[#4c0779] p-6 rounded-2xl shadow-sm border border-[#4c0779] flex items-center space-x-4 justify-between cursor-pointer hover:opacity-90 transition-colors" onClick={exportToCSV}>
+          <div>
+            <p className="text-sm text-white/70 font-medium mb-1">Exportar Dados</p>
+            <p className="text-sm font-bold text-[#ffdf2b] flex items-center">
+              Baixar Planilha CSV <Download size={16} className="ml-2" />
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Área de Filtros e Tabela */}
+      <div className="bg-white rounded-2xl shadow-sm border border-zinc-200 overflow-hidden">
+        
+        {/* Barra de Ferramentas */}
+        <div className="p-4 border-b border-zinc-200 bg-zinc-50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="relative flex-1 max-w-md">
+            <Search className="absolute left-3 top-2.5 text-zinc-400" size={18} />
+            <input 
+              type="text" 
+              placeholder="Buscar por nome, escola ou cargo..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 rounded-lg bg-white border border-zinc-200 focus:ring-2 focus:ring-[#4c0779] outline-none text-sm"
+            />
+          </div>
+          
+          <div className="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+            <div className="flex items-center space-x-2 w-full sm:w-auto">
+              <Filter size={18} className="text-zinc-400 min-w-[18px]" />
+              <select 
+                value={filterInteresse}
+                onChange={(e) => setFilterInteresse(e.target.value)}
+                className="w-full sm:w-auto bg-white border border-zinc-200 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-[#4c0779] outline-none cursor-pointer max-w-[200px] truncate"
+                title="Filtrar por Interesse"
+              >
+                <option value="Todos">Todos os Interesses</option>
+                <option value="Implementação completa da BNCC Computação">BNCC Computação</option>
+                <option value="Formação de Professores">Formação de Prof.</option>
+                <option value="Assessoria">Assessoria</option>
+                <option value="Parceria">Parceria</option>
+                <option value="Apenas visitante">Apenas Visitante</option>
+              </select>
+            </div>
+
+            <select 
+              value={filterQualificacao}
+              onChange={(e) => setFilterQualificacao(e.target.value)}
+              className="w-full sm:w-auto bg-white border border-zinc-200 rounded-lg py-2 px-3 text-sm focus:ring-2 focus:ring-[#4c0779] outline-none cursor-pointer"
+              title="Filtrar por Status"
+            >
+              <option value="Todos">Todos os Status</option>
+              <option value="Qualificados (Oportunidades)">Apenas Oportunidades</option>
+              <option value="Apenas Visitantes">Apenas Visitantes</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Tabela de Dados */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-white border-b border-zinc-200 text-xs uppercase tracking-wider text-zinc-500">
+                <th className="p-4 font-semibold">Contato</th>
+                <th className="p-4 font-semibold">Instituição / Cargo</th>
+                <th className="p-4 font-semibold">Interesse & Redes</th>
+                <th className="p-4 font-semibold">Status / Ações</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {filteredLeads.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="p-8 text-center text-zinc-500">
+                    Nenhum lead encontrado com estes filtros.
+                  </td>
+                </tr>
+              ) : (
+                filteredLeads.slice().reverse().map((lead) => (
+                  <tr key={lead.id} className="hover:bg-zinc-50 transition-colors">
+                    <td className="p-4">
+                      <div className="font-medium text-zinc-800">{lead.nome}</div>
+                      <div className="text-xs text-zinc-500">{lead.email}</div>
+                      <div className="text-xs text-zinc-500">{lead.telefone}</div>
+                    </td>
+                    <td className="p-4">
+                      <div className="text-sm text-zinc-800">{lead.escola || '-'}</div>
+                      <div className="text-xs text-zinc-500">{lead.cargo}</div>
+                    </td>
+                    <td className="p-4">
+                      <span className="text-sm text-zinc-700 line-clamp-2" title={lead.interesse}>
+                        {lead.interesse}
+                      </span>
+                      <div className="flex items-center mt-1 space-x-2">
+                        <span className="text-[10px] text-zinc-400">{lead.date}</span>
+                        {lead.segueInstagram && (
+                          <span className="inline-flex items-center text-[10px] text-[#ff914d] bg-[#fff5ee] px-1.5 rounded font-medium border border-[#ffdf2b]/30">
+                            <Instagram size={10} className="mr-1" /> Segue
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="p-4 flex items-center justify-between">
+                      {lead.interesse === "Apenas visitante" ? (
+                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-zinc-100 text-zinc-600 border border-zinc-200">
+                           Visitante (Frio)
+                         </span>
+                      ) : (
+                         <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-[#fffcf0] text-[#ff914d] border border-[#ffdf2b]">
+                           Lead Quente
+                         </span>
+                      )}
+                      <button 
+                        onClick={() => setLeadToDelete(lead.id)} 
+                        className="text-zinc-400 hover:text-red-500 transition-colors p-2 rounded-full hover:bg-red-50 ml-2"
+                        title="Excluir Lead"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  );
+}
